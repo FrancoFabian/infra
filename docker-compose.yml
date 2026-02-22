@@ -1,0 +1,85 @@
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: isp-gateway
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      # - "443:443" # Optional TLS. Configure certs and nginx TLS server block first.
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - ${MEDIA_HOST_PATH:-/srv/mrw-media}:/var/www/media:ro
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ../isp-dashboard
+      dockerfile: Dockerfile
+    container_name: isp-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      # Frontend BFF routes can use this if you later route /api to frontend.
+      FEEDBACK_CHAT_BACKEND_URL: ${FEEDBACK_CHAT_BACKEND_URL:-http://backend:8080/api/feedback-chat}
+      FEEDBACK_CHAT_BACKEND_TIMEOUT_MS: ${FEEDBACK_CHAT_BACKEND_TIMEOUT_MS:-15000}
+      # Keep only NEXT_PUBLIC_* client-exposed values here.
+      NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-onprem}
+      NEXT_PUBLIC_MEDIA_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost}
+    expose:
+      - "3000"
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  backend:
+    build:
+      context: ../ms-chatai
+      dockerfile: Dockerfile
+    container_name: isp-backend
+    restart: unless-stopped
+    env_file:
+      - ./env/.env
+    environment:
+      PORT: 8080
+      SERVER_PORT: 8080
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      MEDIA_ROOT: ${MEDIA_ROOT:-/data/uploads}
+      MEDIA_PUBLIC_PATH: ${MEDIA_PUBLIC_PATH:-/media}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+    volumes:
+      - ${MEDIA_HOST_PATH:-/srv/mrw-media}:${MEDIA_ROOT:-/data/uploads}:rw
+    expose:
+      - "8080"
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  app-net:
+    name: app-net
+    driver: bridge
