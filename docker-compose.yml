@@ -1,4 +1,26 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: isp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ms_chatai}
+      POSTGRES_USER: ${POSTGRES_USER:-chatai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chatai_dev_password}
+      TZ: America/Mexico_City
+    expose:
+      - "5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chatai} -d ${POSTGRES_DB:-ms_chatai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   gateway:
     image: nginx:1.27-alpine
     container_name: isp-gateway
@@ -58,6 +80,9 @@ services:
       dockerfile: Dockerfile
     container_name: isp-backend
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     env_file:
       - ./env/.env
     environment:
@@ -84,3 +109,6 @@ networks:
   app-net:
     name: app-net
     driver: bridge
+
+volumes:
+  pgdata:

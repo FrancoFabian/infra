@@ -40,6 +40,13 @@ AUTH_SERVICE_SUBJECT=isp-edge-clients
 
 FEEDBACK_CHAT_BACKEND_URL=http://backend:8080/api/feedback-chat
 FEEDBACK_CHAT_BACKEND_TOKEN=PEGA_AQUI_EL_MISMO_TOKEN_GENERADO
+
+POSTGRES_DB=ms_chatai
+POSTGRES_USER=chatai
+POSTGRES_PASSWORD=chatai_dev_password
+JDBC_URL=jdbc:postgresql://postgres:5432/ms_chatai
+JDBC_USER=chatai
+JDBC_PASSWORD=chatai_dev_password
 ```
 
 Si tambien quieres dejar listo el modo JWT para despues:
@@ -74,6 +81,7 @@ Con la configuracion actual:
 - Nginx publica solo en `127.0.0.1:8088`
 - no hay puerto publico escuchando en la interfaz externa
 - accedes desde tu PC por SSH tunnel
+- Postgres vive dentro del mismo stack como servicio `postgres`
 
 ## 5. Crear el tunnel SSH desde Windows
 

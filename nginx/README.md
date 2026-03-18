@@ -7,6 +7,9 @@ This folder contains the reverse proxy config used by `infra/docker-compose.yml`
 - `/api/*` -> `backend:8080` (Spring Boot API)
 - `/media/*` -> static files from host bind mount (`/srv/mrw-media` by default)
 
+Integrated services in the same compose stack:
+- `postgres:5432` for `ms-chatai`
+
 Rate limiting is enabled for:
 - `POST /api/feedback-chat`
 - `POST /api/feedback-chat/improve-message`
@@ -38,6 +41,12 @@ docker compose --env-file infra/env/.env -f infra/docker-compose.yml up -d --no-
 - Backend validates `AUTH_SERVICE_TOKEN`.
 - Next.js server routes and `isp-admin` desktop proxy send `FEEDBACK_CHAT_BACKEND_TOKEN`.
 - Use the same random value in both variables.
+
+## Database defaults
+- `POSTGRES_DB=ms_chatai`
+- `POSTGRES_USER=chatai`
+- `POSTGRES_PASSWORD=chatai_dev_password`
+- `JDBC_URL=jdbc:postgresql://postgres:5432/ms_chatai`
 
 ## Access from Windows without exposing the server
 Create a local SSH tunnel from Windows to the server:
